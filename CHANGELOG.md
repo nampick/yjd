@@ -4,6 +4,38 @@ All notable changes to `@oix1987/yjd` are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/), and the project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [2.15.3] — 2026-12-17
+
+### Security
+- **HTML sanitizer rewritten as an allowlist.** The previous deny-list could be
+  bypassed, letting untrusted HTML run script through `setContent()` / `setHTML()`,
+  paste, the `content` option and `renderStatic()`: an `<iframe srcdoc>` on a
+  trusted embed URL, `<script>` / `<style>` inside `<svg>` (kept in the saved HTML),
+  and SVG animation of a link's `href`. **Upgrade if you load or render HTML
+  written by anyone other than the current user.** HTML saved by earlier versions
+  may already contain such markup; it is cleaned when loaded or passed to
+  `renderStatic()`, but not where an app prints stored HTML directly.
+- `htmlToMarkdown()` / `domToJson()`, the code-view word count and `getContent()`
+  parse HTML inertly; `<img onerror>` used to fire while parsing.
+- `jsonToHtml()` applies the same tag/attribute policy as the sanitizer, and
+  attribute values in `jsonToHtml()` / `markdownToHtml()` escape `&`, so an
+  entity-encoded `javascript:` URL can't pass the scheme check.
+  `markdownToHtml()` still passes raw inline HTML through, as Markdown does:
+  sanitize its output (or use `setMarkdown()` / `renderStatic()`) before display.
+
+### Changed
+- As a result of the allowlist, unknown elements (custom elements, Word's `<o:p>`)
+  are unwrapped to their content, unknown attributes and HTML comments are
+  dropped, and inline SVG is limited to static shapes. `class`, `id`, `style`,
+  `data-*` and `aria-*` are kept.
+
+### Fixed
+- **Portaled popovers open at their trigger again** instead of the left edge of
+  the viewport (`popup: 'fixed'`, or `'auto'` inside a clipping/transformed
+  ancestor). Regression from #67.
+- `setContent()` no longer throws `normalizeCssSizeToExecSize is not a function`
+  for some content (e.g. an inline SVG as the only child).
+
 ## [2.15.2] — 2026-11-05
 
 ### Changed
@@ -975,6 +1007,7 @@ Fixes from integrating yjd into a real app (the 2.4 upgrade suggestions).
 Earlier releases (v2.4.0 and prior) predate this changelog; see the Git tag
 history for details.
 
+[2.15.3]: https://github.com/nampick/yjd/releases/tag/v2.15.3
 [2.15.2]: https://github.com/nampick/yjd/releases/tag/v2.15.2
 [2.15.1]: https://github.com/nampick/yjd/releases/tag/v2.15.1
 [2.15.0]: https://github.com/nampick/yjd/releases/tag/v2.15.0
